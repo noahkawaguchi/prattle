@@ -61,6 +61,7 @@ The server uses a broadcast channel architecture where:
 - Otherwise, install:
   - The [Rust toolchain](https://rust-lang.org/tools/install/)
   - The command runner [Just](https://github.com/casey/just) (or manually run the commands in the [`justfile`](justfile))
+  - _Only necessary for development_: [Codebook](https://github.com/blopker/codebook) and [ast-grep](https://github.com/ast-grep/ast-grep)
 
 ## Running the Server
 

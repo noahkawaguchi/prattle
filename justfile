@@ -34,9 +34,10 @@ test *ARGS:
     cargo test {{ everything-flags }} {{ ARGS }}
     rm -f server/server.crt server/server.key
 
-# Lint with Clippy, denying warnings
+# Lint with Clippy (denying warnings) and ast-grep (all rules set to error severity)
 lint:
     CARGO_BUILD_WARNINGS=deny cargo clippy {{ everything-flags }}
+    ast-grep test && ast-grep scan --error
 
 # Check formatting
 fmt-check:
