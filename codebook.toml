@@ -5,6 +5,7 @@ words = [
     "SPSC",
     "Swatinem",
     "TLS",
+    "TOCTOU",
     "Tokio",
     "Tokio's",
     "backpressure",
