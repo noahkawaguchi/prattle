@@ -61,7 +61,11 @@ Prattle（プラットル）は、クライアントCLI付きのTLS暗号化対�
 - Nixを使わない場合、以下をインストールしてください。
   - [Rustツールチェーン](https://rust-lang.org/ja/tools/install/)
   - コマンドランナーの[Just](https://github.com/casey/just)（またはインストールしない場合、[`justfile`](justfile)に記載されているコマンドを手動で実行することも可能）
-  - ※開発時のみ必要：[Codebook](https://github.com/blopker/codebook)と[ast-grep](https://github.com/ast-grep/ast-grep)
+  - ※開発時のみ必要：
+    - [ast-grep](https://github.com/ast-grep/ast-grep)
+    - Rustのnightlyツールチェーン：`rustup toolchain install nightly`
+    - [Tombi](https://github.com/tombi-toml/tombi)
+    - [Codebook](https://github.com/blopker/codebook)
 
 ## サーバーの実行
 
