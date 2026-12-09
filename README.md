@@ -61,6 +61,11 @@ The server uses a broadcast channel architecture where:
 - Otherwise, install:
   - The [Rust toolchain](https://rust-lang.org/tools/install/)
   - The command runner [Just](https://github.com/casey/just) (or manually run the commands in the [`justfile`](justfile))
+  - _Only necessary for development_:
+    - [ast-grep](https://github.com/ast-grep/ast-grep)
+    - The nightly Rust toolchain: `rustup toolchain install nightly`
+    - [Tombi](https://github.com/tombi-toml/tombi)
+    - [Codebook](https://github.com/blopker/codebook)
 
 ## Running the Server
 

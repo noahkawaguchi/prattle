@@ -1,33 +1,20 @@
 words = [
-    "CLI",
-    "EOF",
-    "Rustls",
+    "Clippy",
     "SPSC",
     "Swatinem",
-    "TLS",
+    "TOCTOU",
     "Tokio",
     "Tokio's",
-    "backpressure",
-    "clippy",
-    "crypto",
-    "direnv",
-    "dotenv",
-    "dtolnay",
+    "Tombi",
     "envrc",
     "lossy",
     "nicknovitski",
     "nixbuild",
-    "nixos",
-    "nixpkgs",
     "oxalica",
-    "pkgs",
     "rustfmt",
     "rustup",
     "syscall",
     "xzf",
 ]
-ignore_paths = [
-    "Cargo.lock",
-    "flake.lock",
-]
-ignore_patterns = ['\b[a-fA-F0-9]{64}\b']
+
+ignore_paths = ["Cargo.lock", "flake.lock"]

@@ -1,5 +1,5 @@
 use {
-    anyhow::{Result, anyhow},
+    anyhow::{Context as _, Result, anyhow},
     pem::Pem,
     rcgen::{CertificateParams, DistinguishedName, DnType, KeyPair, SanType, string::Ia5String},
     rustls::{
@@ -7,7 +7,7 @@ use {
         pki_types::{CertificateDer, PrivateKeyDer},
     },
     std::{
-        fs,
+        fs, io,
         net::{IpAddr, Ipv4Addr},
         str::FromStr as _,
         sync::{Arc, Mutex, OnceLock},
@@ -36,27 +36,31 @@ static CERT_FILE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 ///
 /// Returns `Err` if certificate generation, file I/O, or config creation fails.
 pub fn create_config() -> Result<Arc<ServerConfig>> {
-    // Get/initialize and acquire the lock to ensure atomic check/generate
+    // Get/initialize and acquire the lock to ensure atomic load/generate
     let guard = CERT_FILE_LOCK
         .get_or_init(|| Mutex::new(()))
         .lock()
-        .map_err(|e| anyhow!("Lock poisoned: {e}"))?;
+        .map_err(|e| anyhow!("lock poisoned: {e}"))?;
 
-    // Check if certificate files exist and load/regenerate them accordingly while holding the lock
-    let files_found = fs::exists(CERT_PATH).is_ok_and(|verified| verified)
-        && fs::exists(KEY_PATH).is_ok_and(|verified| verified);
+    // Load or regenerate certificate files as needed while holding the lock
+    let (cert, key, files_existed) = match read_cert_and_key() {
+        Ok((cert_raw, key_raw)) => {
+            let (cert, key) = parse_cert_and_key(cert_raw, key_raw)?;
+            (cert, key, true)
+        }
 
-    let (cert, key) = if files_found {
-        load_cert_and_key()?
-    } else {
-        let (cert, key) = generate_self_signed_cert_and_key()?;
-        save_cert_and_key(&cert, &key)?;
-        (cert, key)
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            let (cert, key) = generate_self_signed_cert_and_key()?;
+            save_cert_and_key(&cert, &key)?;
+            (cert, key, false)
+        }
+
+        Err(e) => return Err(e).context("failed to read cert and key"),
     };
 
     drop(guard);
 
-    if files_found {
+    if files_existed {
         info!("Loaded existing TLS certificate from file");
     } else {
         info!("Generated and saved new self-signed TLS certificate");
@@ -95,7 +99,7 @@ fn generate_self_signed_cert_and_key() -> Result<(CertificateDer<'static>, Priva
         params.self_signed(&key_pair)?.der().clone(),
         // Serialize private key
         PrivateKeyDer::try_from(key_pair.serialize_der())
-            .map_err(|e| anyhow!("Failed to serialize private key: {e}"))?,
+            .map_err(|e| anyhow!("failed to serialize private key: {e}"))?,
     ))
 }
 
@@ -107,20 +111,20 @@ fn save_cert_and_key(cert: &CertificateDer<'_>, key: &PrivateKeyDer<'_>) -> Resu
     Ok(())
 }
 
-/// Loads a certificate and private key from file in PEM format.
-fn load_cert_and_key() -> Result<(CertificateDer<'static>, PrivateKeyDer<'static>)> {
-    // Read files, parse PEM, and convert to DER
+/// Reads the raw data of the certificate and private key files.
+fn read_cert_and_key() -> io::Result<(String, String)> {
+    Ok((fs::read_to_string(CERT_PATH)?, fs::read_to_string(KEY_PATH)?))
+}
+
+/// Parses a certificate and private key from PEM format.
+fn parse_cert_and_key(
+    cert_raw: impl AsRef<[u8]>,
+    key_raw: impl AsRef<[u8]>,
+) -> Result<(CertificateDer<'static>, PrivateKeyDer<'static>)> {
+    // Parse PEM and convert to DER
     Ok((
-        CertificateDer::from(
-            pem::parse(&fs::read_to_string(CERT_PATH)?)?
-                .contents()
-                .to_vec(),
-        ),
-        PrivateKeyDer::try_from(
-            pem::parse(&fs::read_to_string(KEY_PATH)?)?
-                .contents()
-                .to_vec(),
-        )
-        .map_err(|e| anyhow!("Failed to parse private key: {e}"))?,
+        CertificateDer::from(pem::parse(cert_raw)?.contents().to_vec()),
+        PrivateKeyDer::try_from(pem::parse(key_raw)?.contents().to_vec())
+            .map_err(|e| anyhow!("failed to parse private key: {e}"))?,
     ))
 }
